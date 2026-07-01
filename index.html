@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glow — a science-based glow up tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%23E8785F%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,450;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #FBF7F2;
+    --bg-soft: #F3ECE3;
+    --ink: #221C2B;
+    --ink-soft: #6b6274;
+    --coral: #E8785F;
+    --coral-soft: #F6C4B4;
+    --sage: #7E9483;
+    --sage-soft: #DCE7DF;
+    --gold: #D9A441;
+    --lav: #C9BFE0;
+    --line: rgba(34,28,43,0.12);
+    --card: #ffffff;
+    --radius: 18px;
+    --shadow: 0 10px 30px rgba(34,28,43,0.08);
+    --glow-level: 0.15;
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces', Georgia, serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+  a{ color:inherit; }
+  img{ max-width:100%; display:block; }
+  button{ font-family:inherit; cursor:pointer; }
+  .wrap{ max-width:1100px; margin:0 auto; padding:0 28px; }
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(251,247,242,0.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  nav .wrap{ display:flex; align-items:center; justify-content:space-between; height:68px; }
+  .logo{ display:flex; align-items:center; gap:10px; font-family:'Fraunces',serif; font-weight:700; font-size:1.15rem; }
+  .logo-dot{ width:14px; height:14px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff, var(--coral) 60%, var(--gold)); box-shadow:0 0 12px rgba(232,120,95,0.6); }
+  .nav-links{ display:flex; gap:28px; font-size:0.92rem; font-weight:500; }
+  .nav-links a{ text-decoration:none; color:var(--ink-soft); transition:color .2s; }
+  .nav-links a:hover{ color:var(--coral); }
+  .nav-score{ display:flex; align-items:center; gap:8px; font-size:0.85rem; color:var(--ink-soft); }
+  .nav-score b{ color:var(--ink); font-family:'JetBrains Mono',monospace; }
+  @media (max-width:720px){ .nav-links{ display:none; } }
+
+  /* ---------- HERO ---------- */
+  .hero{ position:relative; padding:88px 0 60px; overflow:hidden; }
+  .hero-grid{ display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center; }
+  @media (max-width:860px){ .hero-grid{ grid-template-columns:1fr; } }
+  .eyebrow{ font-family:'JetBrains Mono',monospace; font-size:0.78rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--coral); margin-bottom:14px; display:flex; align-items:center; gap:8px;}
+  .eyebrow::before{ content:''; width:22px; height:1px; background:var(--coral); }
+  h1.display{ font-size:clamp(2.4rem, 5vw, 3.6rem); line-height:1.05; }
+  h1.display em{ font-style:italic; color:var(--coral); }
+  .hero p.lead{ margin-top:20px; max-width:46ch; color:var(--ink-soft); font-size:1.08rem; }
+  .hero-actions{ display:flex; gap:14px; margin-top:30px; flex-wrap:wrap; }
+  .btn{ border:none; border-radius:999px; padding:13px 26px; font-weight:600; font-size:0.95rem; transition:transform .18s ease, box-shadow .18s ease; }
+  .btn:active{ transform:scale(0.97); }
+  .btn-primary{ background:var(--ink); color:var(--bg); }
+  .btn-primary:hover{ box-shadow:0 8px 20px rgba(34,28,43,0.25); transform:translateY(-2px); }
+  .btn-ghost{ background:transparent; color:var(--ink); border:1.5px solid var(--line); }
+  .btn-ghost:hover{ border-color:var(--ink); }
+
+  .orb-stage{ position:relative; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; }
+  .orb{
+    position:relative; width:min(78%, 340px); aspect-ratio:1/1; border-radius:50%;
+    background: radial-gradient(circle at 38% 32%,
+      rgba(255,255,255,0.9), rgba(246,196,180, calc(0.5 + var(--glow-level)*0.5)) 22%,
+      var(--coral) calc(45% + var(--glow-level)*8%), var(--gold) 78%, var(--ink) 100%);
+    filter: drop-shadow(0 0 calc(20px + var(--glow-level)*60px) rgba(232,120,95, calc(0.25 + var(--glow-level)*0.5)));
+    transition: filter 1s ease, background 1s ease;
+    animation: float 7s ease-in-out infinite;
+  }
+  .orb::after{
+    content:''; position:absolute; inset:0; border-radius:50%;
+    background:conic-gradient(from 0deg, transparent, rgba(255,255,255,0.25), transparent 30%);
+    animation: spin 9s linear infinite;
+    opacity:calc(0.3 + var(--glow-level)*0.5);
+  }
+  @keyframes float{ 0%,100%{ transform:translateY(0px);} 50%{ transform:translateY(-14px);} }
+  @keyframes spin{ to{ transform:rotate(360deg);} }
+  .orb-readout{
+    position:absolute; bottom:6%; left:50%; transform:translateX(-50%);
+    background:var(--card); border-radius:999px; padding:8px 18px; box-shadow:var(--shadow);
+    font-family:'JetBrains Mono',monospace; font-size:0.85rem; display:flex; gap:8px; align-items:center;
+    border:1px solid var(--line);
+  }
+  .orb-readout b{ color:var(--coral); }
+
+  /* ---------- SECTION HEADERS ---------- */
+  .section{ padding:64px 0; border-top:1px solid var(--line); }
+  .section-head{ display:flex; justify-content:space-between; align-items:flex-end; gap:24px; margin-bottom:36px; flex-wrap:wrap; }
+  .section-head h2{ font-size:clamp(1.6rem, 3vw, 2.2rem); }
+  .section-head p{ color:var(--ink-soft); max-width:52ch; margin-top:8px; }
+  .tag{ font-family:'JetBrains Mono',monospace; font-size:0.75rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--sage); background:var(--sage-soft); padding:5px 12px; border-radius:999px; }
+
+  /* ---------- RITUALS ---------- */
+  .rituals-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:18px; }
+  .ritual-card{
+    background:var(--card); border-radius:var(--radius); padding:22px; box-shadow:var(--shadow);
+    border:1px solid var(--line); cursor:pointer; user-select:none;
+    transform-style:preserve-3d; transition:transform .15s ease, box-shadow .15s ease, border-color .2s;
+    position:relative; overflow:hidden;
+  }
+  .ritual-card.done{ border-color:var(--sage); }
+  .ritual-card.done::before{ content:''; position:absolute; inset:0; background:linear-gradient(135deg, rgba(126,148,131,0.08), transparent 60%); }
+  .ritual-top{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .ritual-icon{ font-size:1.5rem; }
+  .check{
+    width:26px; height:26px; border-radius:50%; border:2px solid var(--line); display:flex; align-items:center; justify-content:center;
+    transition:all .2s;
+  }
+  .ritual-card.done .check{ background:var(--sage); border-color:var(--sage); color:#fff; }
+  .ritual-card h3{ font-size:1.05rem; margin-top:14px; }
+  .ritual-card p{ color:var(--ink-soft); font-size:0.88rem; margin-top:6px; }
+
+  /* ---------- WATER ---------- */
+  .water-panel{ display:grid; grid-template-columns:1fr 1.2fr; gap:40px; align-items:center; }
+  @media (max-width:800px){ .water-panel{ grid-template-columns:1fr; } }
+  .glass-wrap{ display:flex; justify-content:center; }
+  .glass{
+    width:150px; height:210px; border:3px solid var(--ink); border-radius:0 0 26px 26px; position:relative; overflow:hidden;
+    background:linear-gradient(180deg, transparent, transparent);
+  }
+  .glass-fill{
+    position:absolute; bottom:0; left:0; right:0; height:0%;
+    background:linear-gradient(180deg, #BFE0DA, #7FB7B3);
+    transition:height .6s cubic-bezier(.4,0,.2,1);
+  }
+  .glass-fill::before{
+    content:''; position:absolute; top:-6px; left:0; right:0; height:12px;
+    background:radial-gradient(ellipse at center, #d8f0ec 40%, transparent 41%) repeat-x; background-size:20px 12px;
+    animation:wave 2.4s linear infinite;
+  }
+  @keyframes wave{ from{ background-position-x:0;} to{ background-position-x:20px;} }
+  .water-count{ text-align:center; margin-top:14px; font-family:'JetBrains Mono',monospace; }
+  .water-count .big{ font-size:2rem; font-weight:600; }
+  .water-controls{ display:flex; gap:10px; justify-content:center; margin-top:16px; }
+  .round-btn{
+    width:44px; height:44px; border-radius:50%; border:1.5px solid var(--line); background:var(--card);
+    font-size:1.2rem; display:flex; align-items:center; justify-content:center; transition:all .15s;
+  }
+  .round-btn:hover{ border-color:var(--sage); background:var(--sage-soft); }
+
+  .reminder-box{ background:var(--card); border-radius:var(--radius); padding:26px; box-shadow:var(--shadow); border:1px solid var(--line); }
+  .field-row{ display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line); gap:16px; }
+  .field-row:last-of-type{ border-bottom:none; }
+  select, input[type=number]{
+    font-family:'JetBrains Mono',monospace; padding:8px 12px; border-radius:10px; border:1.5px solid var(--line); background:var(--bg); font-size:0.9rem;
+  }
+  .switch{ position:relative; width:46px; height:26px; background:var(--line); border-radius:999px; transition:.2s; flex-shrink:0; }
+  .switch.on{ background:var(--sage); }
+  .switch::after{ content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,0.3); }
+  .switch.on::after{ left:23px; }
+  .toast{
+    position:fixed; bottom:26px; right:26px; background:var(--ink); color:var(--bg); padding:16px 22px; border-radius:14px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.25); display:flex; align-items:center; gap:12px; transform:translateY(140%); opacity:0;
+    transition:all .4s cubic-bezier(.4,0,.2,1); z-index:100; max-width:320px;
+  }
+  .toast.show{ transform:translateY(0); opacity:1; }
+  .toast button{ background:var(--coral); color:#fff; border:none; padding:7px 14px; border-radius:999px; font-size:0.82rem; font-weight:600; }
+
+  /* ---------- SCAN ---------- */
+  .scan-panel{ display:grid; grid-template-columns:1fr 1fr; gap:40px; }
+  @media (max-width:800px){ .scan-panel{ grid-template-columns:1fr; } }
+  .cam-frame{
+    background:var(--ink); border-radius:var(--radius); overflow:hidden; position:relative; aspect-ratio:4/3; box-shadow:var(--shadow);
+  }
+  .cam-frame video, .cam-frame canvas{ width:100%; height:100%; object-fit:cover; }
+  .cam-frame canvas{ position:absolute; inset:0; }
+  .cam-placeholder{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    color:var(--bg-soft); text-align:center; padding:20px;
+  }
+  .cam-controls{ display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; }
+  .scan-results{ background:var(--card); border-radius:var(--radius); padding:24px; box-shadow:var(--shadow); border:1px solid var(--line); }
+  .snapshot-row{ display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px dashed var(--line); font-size:0.92rem; }
+  .snapshot-row span:first-child{ color:var(--ink-soft); }
+  .tip-card{ background:var(--sage-soft); border-radius:14px; padding:16px 18px; margin-top:12px; font-size:0.9rem; }
+  .tip-card b{ display:block; margin-bottom:4px; font-family:'Fraunces',serif; font-size:1rem; }
+  .disclaimer{ font-size:0.78rem; color:var(--ink-soft); margin-top:16px; border-top:1px solid var(--line); padding-top:14px; }
+
+  /* ---------- SCIENCE NOTES ---------- */
+  .notes-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
+  .note-card{ background:var(--card); border-radius:var(--radius); padding:22px; border:1px solid var(--line); }
+  .note-num{ font-family:'JetBrains Mono',monospace; color:var(--coral); font-size:0.85rem; }
+  .note-card h3{ margin-top:8px; font-size:1.08rem; }
+  .note-card p{ color:var(--ink-soft); font-size:0.9rem; margin-top:8px; }
+
+  /* ---------- STREAK ---------- */
+  .streak-top{ display:flex; gap:36px; flex-wrap:wrap; margin-bottom:30px; }
+  .stat{ font-family:'JetBrains Mono',monospace; }
+  .stat .num{ font-size:2.4rem; font-weight:600; color:var(--coral); }
+  .stat .label{ color:var(--ink-soft); font-size:0.85rem; text-transform:uppercase; letter-spacing:0.06em; }
+  .heatmap{ display:grid; grid-template-columns:repeat(15, 1fr); gap:6px; }
+  @media (max-width:700px){ .heatmap{ grid-template-columns:repeat(10,1fr); } }
+  .cell{ aspect-ratio:1/1; border-radius:5px; background:var(--bg-soft); position:relative; }
+  .cell[data-lvl="1"]{ background:#EFD9C9; }
+  .cell[data-lvl="2"]{ background:var(--coral-soft); }
+  .cell[data-lvl="3"]{ background:var(--coral); }
+  .cell[data-lvl="4"]{ background:var(--gold); }
+  .cell:hover::after{
+    content:attr(data-tip); position:absolute; bottom:120%; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:var(--bg); padding:4px 8px; border-radius:6px; font-size:0.68rem; white-space:nowrap; z-index:5;
+  }
+
+  footer{ padding:50px 0 70px; border-top:1px solid var(--line); color:var(--ink-soft); font-size:0.88rem; }
+  footer .wrap{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:16px; align-items:center; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="logo"><span class="logo-dot"></span> Glow</div>
+    <div class="nav-links">
+      <a href="#rituals">Today</a>
+      <a href="#water">Water</a>
+      <a href="#scan">Scan</a>
+      <a href="#science">Science</a>
+      <a href="#streak">Progress</a>
+    </div>
+    <div class="nav-score">Today <b id="navScore">0%</b></div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Evidence-based · not a beauty standard</div>
+      <h1 class="display">Small habits,<br>tracked daily, <em>compound</em> into glow.</h1>
+      <p class="lead">Glow is a private, on-device tracker for the handful of habits dermatology research actually agrees on — hydration, sleep, SPF and gentle skincare — plus a water reminder and a fun lighting-based selfie snapshot. No accounts, no cloud, no API keys. Everything stays in your browser.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="document.getElementById('rituals').scrollIntoView({behavior:'smooth'})">Start today's rituals</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('science').scrollIntoView({behavior:'smooth'})">See the science</button>
+      </div>
+    </div>
+    <div class="orb-stage">
+      <div class="orb" id="heroOrb"></div>
+      <div class="orb-readout">Today's glow score <b id="orbReadout">0%</b></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="rituals">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="tag">Today's rituals</span>
+        <h2 style="margin-top:12px;">The five habits that move the needle</h2>
+        <p>Tap a card as you complete it. This resets each morning — consistency matters more than any single day.</p>
+      </div>
+    </div>
+    <div class="rituals-grid" id="ritualsGrid"></div>
+  </div>
+</section>
+
+<section class="section" id="water">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="tag">Hydration</span>
+        <h2 style="margin-top:12px;">Water tracker &amp; reminder</h2>
+        <p>Mild, chronic under-hydration is linked to reduced skin thickness and elasticity in clinical studies. Aim for steady intake through the day rather than one big gulp.</p>
+      </div>
+    </div>
+    <div class="water-panel">
+      <div>
+        <div class="glass-wrap">
+          <div class="glass"><div class="glass-fill" id="glassFill"></div></div>
+        </div>
+        <div class="water-count">
+          <div class="big"><span id="waterCurrent">0</span> / <span id="waterGoal">8</span> glasses</div>
+        </div>
+        <div class="water-controls">
+          <button class="round-btn" id="waterMinus">−</button>
+          <button class="round-btn" id="waterPlus">+</button>
+        </div>
+      </div>
+      <div class="reminder-box">
+        <div class="field-row">
+          <span>Daily glass goal</span>
+          <input type="number" id="goalInput" min="1" max="20" value="8" style="width:70px;">
+        </div>
+        <div class="field-row">
+          <span>Remind me every</span>
+          <select id="intervalSelect">
+            <option value="30">30 minutes</option>
+            <option value="45">45 minutes</option>
+            <option value="60" selected>60 minutes</option>
+            <option value="90">90 minutes</option>
+            <option value="120">2 hours</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <span>Reminders active</span>
+          <div class="switch" id="reminderToggle"></div>
+        </div>
+        <div class="field-row" style="border-bottom:none; color:var(--ink-soft); font-size:0.85rem;">
+          Browser tab must stay open for reminders to fire. If your browser blocks notifications, an in-page banner will still appear.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="scan">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="tag">Glow snapshot</span>
+        <h2 style="margin-top:12px;">Lighting &amp; tone check</h2>
+        <p>This is a fun, on-device color analysis of a single photo — not a medical or dermatological assessment. It reads brightness and color balance only, then pairs that with genuinely useful, universal skincare science. Nothing is uploaded, saved, or sent anywhere; the photo is discarded the moment you close or retake it.</p>
+      </div>
+    </div>
+    <div class="scan-panel">
+      <div>
+        <div class="cam-frame">
+          <video id="video" autoplay playsinline muted style="display:none;"></video>
+          <canvas id="captureCanvas" style="display:none;"></canvas>
+          <div class="cam-placeholder" id="camPlaceholder">
+            <div style="font-size:2rem;">◐</div>
+            <p style="max-width:26ch; font-size:0.9rem;">Turn on your camera to take a quick, private snapshot. Nothing leaves this browser tab.</p>
+          </div>
+        </div>
+        <div class="cam-controls">
+          <button class="btn btn-primary" id="startCam">Turn on camera</button>
+          <button class="btn btn-ghost" id="captureBtn" style="display:none;">Take snapshot</button>
+          <button class="btn btn-ghost" id="retakeBtn" style="display:none;">Retake</button>
+        </div>
+      </div>
+      <div class="scan-results" id="scanResults">
+        <h3 style="font-size:1.1rem;">No snapshot yet</h3>
+        <p style="color:var(--ink-soft); font-size:0.9rem; margin-top:8px;">Take a snapshot to see a lighting/tone read-out and a couple of relevant, evidence-based tips.</p>
+        <div class="disclaimer">Not a diagnostic tool. Results are estimated from raw pixel brightness and color values only and vary a lot with lighting, camera and screen. For real skin concerns, see a licensed dermatologist.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="science">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="tag">The science</span>
+        <h2 style="margin-top:12px;">What actually has evidence behind it</h2>
+        <p>No trends, no 10-step miracle routines — just the handful of habits with consistent support across dermatology and sleep research.</p>
+      </div>
+    </div>
+    <div class="notes-grid" id="notesGrid"></div>
+  </div>
+</section>
+
+<section class="section" id="streak">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="tag">Progress</span>
+        <h2 style="margin-top:12px;">Consistency over time</h2>
+        <p>The last 30 days. Darker cells mean more of the day's rituals were completed — habit research consistently shows repetition, not intensity, is what drives long-term results.</p>
+      </div>
+    </div>
+    <div class="streak-top">
+      <div class="stat"><div class="num" id="statStreak">0</div><div class="label">Day streak</div></div>
+      <div class="stat"><div class="num" id="statBest">0</div><div class="label">Best streak</div></div>
+      <div class="stat"><div class="num" id="statAvg">0%</div><div class="label">30-day average</div></div>
+    </div>
+    <div class="heatmap" id="heatmap"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>Glow — all data stays in this browser's local storage. Clear your browser data and it's gone for good.</div>
+    <div class="mono" style="font-size:0.8rem;">built for daily rituals, not perfection</div>
+  </div>
+</footer>
+
+<div class="toast" id="toast">
+  <div>💧 Time for a glass of water.</div>
+  <button id="toastDone">Log it</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- STATE ---------------- */
+  const todayKey = () => new Date().toISOString().slice(0,10);
+  const STORE_KEY = "glow_app_state_v1";
+
+  const RITUALS = [
+    {id:"cleanse",   icon:"🧴", title:"Gentle cleanse",  desc:"Wash morning & night with a non-stripping cleanser."},
+    {id:"moisturize",icon:"💧", title:"Moisturize",       desc:"Seal in hydration while skin is still damp."},
+    {id:"spf",       icon:"☀️", title:"SPF 30+",          desc:"Daily broad-spectrum, rain or shine — the single most-evidenced anti-aging habit."},
+    {id:"sleep",     icon:"🌙", title:"7–9 hrs sleep",    desc:"Log last night's sleep. Skin repair peaks during deep sleep."},
+    {id:"movement",  icon:"🏃", title:"Move your body",   desc:"20+ minutes of movement — supports circulation and stress regulation."}
+  ];
+
+  const NOTES = [
+    {n:"01", t:"Hydration & skin thickness", d:"Randomized trials measuring skin biophysical properties found that increasing daily water intake in people with low baseline hydration improved skin thickness and density over several weeks."},
+    {n:"02", t:"Sleep & barrier repair", d:"Studies comparing poor vs. good sleepers found poor sleep quality was associated with worse skin barrier recovery after damage and slower visible recovery from environmental stressors."},
+    {n:"03", t:"Daily sunscreen", d:"Long-running controlled trials found people who used broad-spectrum SPF daily showed significantly less visible skin aging over several years than those who used it only occasionally."},
+    {n:"04", t:"Over-cleansing backfires", d:"Dermatology reviews consistently note that harsh, frequent cleansing strips protective lipids and can worsen irritation and breakouts — twice-daily, gentle cleansing is the broadly recommended baseline."},
+    {n:"05", t:"Diet patterns", d:"Diets higher in refined sugar and high-glycemic carbohydrates have been associated with acne severity in observational studies, likely via insulin and inflammatory pathways."},
+    {n:"06", t:"Chronic stress & skin", d:"Stress hormones can measurably worsen inflammatory skin conditions; regular movement and sleep are two of the best-supported, accessible ways to blunt that response."}
+  ];
+
+  const TIP_LIBRARY = {
+    lowBrightness: {b:"Lighting looks low", d:"Low light photos read darker regardless of skin — for tracking purposes, try a well-lit selfie next time. In general, though, dim environments over years correlate with less vitamin D from sun exposure; a few minutes of daylight and adequate sleep support overall skin health."},
+    highBrightness: {b:"Bright, well-lit shot", d:"Great lighting for tracking consistency over time. Keep using similar lighting for your snapshots so any real changes are easier to spot."},
+    warmTone: {b:"Photo skews warm/red", d:"This is mostly driven by lighting and camera white balance, not a skin diagnosis. If you do notice real redness lately, gentle, fragrance-free products and daily SPF are the two best-evidenced ways to calm reactive skin."},
+    coolTone: {b:"Photo skews cool/neutral", d:"Neutral tone in your lighting. A good baseline reading — repeat this snapshot in similar light in a few weeks to compare against today."},
+    default: {b:"Snapshot logged", d:"Whatever the reading, the same five fundamentals move the needle most: water, sleep, SPF, gentle cleansing and movement. Track those consistently and the photo becomes a nice-to-have, not the main event."}
+  };
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORE_KEY);
+      if(raw) return JSON.parse(raw);
+    }catch(e){}
+    return { history:{}, waterGoal:8, reminderMinutes:60, remindersOn:false };
+  }
+  function saveState(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+  let state = loadState();
+  if(!state.history[todayKey()]){
+    state.history[todayKey()] = { water:0, cleanse:false, moisturize:false, spf:false, sleep:false, movement:false };
+  }
+  function today(){ return state.history[todayKey()]; }
+
+  /* ---------------- SCORE / ORB ---------------- */
+  function dayScore(day){
+    if(!day) return 0;
+    let done = 0, total = RITUALS.length + 1; // +1 for water goal
+    RITUALS.forEach(r => { if(day[r.id]) done++; });
+    if(day.water >= state.waterGoal) done++;
+    return Math.round((done/total)*100);
+  }
+
+  function refreshOrb(){
+    const score = dayScore(today());
+    document.getElementById('navScore').textContent = score + "%";
+    document.getElementById('orbReadout').textContent = score + "%";
+    document.documentElement.style.setProperty('--glow-level', (score/100).toFixed(2));
+  }
+
+  /* ---------------- RITUALS UI ---------------- */
+  function renderRituals(){
+    const grid = document.getElementById('ritualsGrid');
+    grid.innerHTML = "";
+    RITUALS.forEach(r => {
+      const day = today();
+      const card = document.createElement('div');
+      card.className = 'ritual-card' + (day[r.id] ? ' done' : '');
+      card.innerHTML = `
+        <div class="ritual-top">
+          <span class="ritual-icon">${r.icon}</span>
+          <span class="check">${day[r.id] ? '✓' : ''}</span>
+        </div>
+        <h3>${r.title}</h3>
+        <p>${r.desc}</p>`;
+      card.addEventListener('click', () => {
+        day[r.id] = !day[r.id];
+        saveState();
+        renderRituals();
+        refreshOrb();
+        renderStreak();
+      });
+      // subtle tilt on hover
+      card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left)/rect.width - 0.5;
+        const y = (e.clientY - rect.top)/rect.height - 0.5;
+        card.style.transform = `perspective(600px) rotateX(${(-y*6).toFixed(2)}deg) rotateY(${(x*6).toFixed(2)}deg) translateY(-2px)`;
+      });
+      card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+      grid.appendChild(card);
+    });
+  }
+
+  /* ---------------- WATER ---------------- */
+  function renderWater(){
+    const day = today();
+    document.getElementById('waterCurrent').textContent = day.water;
+    document.getElementById('waterGoal').textContent = state.waterGoal;
+    document.getElementById('goalInput').value = state.waterGoal;
+    document.getElementById('intervalSelect').value = state.reminderMinutes;
+    const pct = Math.min(100, Math.round((day.water/state.waterGoal)*100));
+    document.getElementById('glassFill').style.height = pct + "%";
+    document.getElementById('reminderToggle').classList.toggle('on', state.remindersOn);
+  }
+
+  document.getElementById('waterPlus').addEventListener('click', () => {
+    today().water++; saveState(); renderWater(); refreshOrb(); renderStreak();
+  });
+  document.getElementById('waterMinus').addEventListener('click', () => {
+    today().water = Math.max(0, today().water - 1); saveState(); renderWater(); refreshOrb(); renderStreak();
+  });
+  document.getElementById('goalInput').addEventListener('change', e => {
+    state.waterGoal = Math.max(1, parseInt(e.target.value)||8); saveState(); renderWater(); refreshOrb();
+  });
+  document.getElementById('intervalSelect').addEventListener('change', e => {
+    state.reminderMinutes = parseInt(e.target.value); saveState(); resetReminderTimer();
+  });
+  document.getElementById('reminderToggle').addEventListener('click', () => {
+    state.remindersOn = !state.remindersOn;
+    if(state.remindersOn && "Notification" in window && Notification.permission === "default"){
+      Notification.requestPermission();
+    }
+    saveState(); renderWater(); resetReminderTimer();
+  });
+
+  /* ---------------- REMINDER TIMER ---------------- */
+  let reminderTimer = null;
+  function resetReminderTimer(){
+    if(reminderTimer) clearInterval(reminderTimer);
+    if(!state.remindersOn) return;
+    reminderTimer = setInterval(fireReminder, state.reminderMinutes*60*1000);
+  }
+  function fireReminder(){
+    if("Notification" in window && Notification.permission === "granted"){
+      try{ new Notification("Glow", { body:"Time for a glass of water 💧" }); }catch(e){}
+    }
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+  }
+  document.getElementById('toastDone').addEventListener('click', () => {
+    today().water++; saveState(); renderWater(); refreshOrb(); renderStreak();
+    document.getElementById('toast').classList.remove('show');
+  });
+
+  /* ---------------- SCIENCE NOTES ---------------- */
+  function renderNotes(){
+    const grid = document.getElementById('notesGrid');
+    grid.innerHTML = NOTES.map(n => `
+      <div class="note-card">
+        <div class="note-num">${n.n}</div>
+        <h3>${n.t}</h3>
+        <p>${n.d}</p>
+      </div>`).join("");
+  }
+
+  /* ---------------- STREAK / HEATMAP ---------------- */
+  function renderStreak(){
+    const days = [];
+    const d = new Date();
+    for(let i=29;i>=0;i--){
+      const dt = new Date(d);
+      dt.setDate(d.getDate()-i);
+      const key = dt.toISOString().slice(0,10);
+      const score = dayScore(state.history[key]);
+      days.push({key, score});
+    }
+    let current = 0, best = 0, run = 0, sum = 0;
+    days.forEach(day => {
+      sum += day.score;
+      if(day.score >= 60){ run++; best = Math.max(best, run); } else { run = 0; }
+    });
+    // current streak counts backward from today
+    for(let i=days.length-1;i>=0;i--){
+      if(days[i].score >= 60) current++; else break;
+    }
+    document.getElementById('statStreak').textContent = current;
+    document.getElementById('statBest').textContent = best;
+    document.getElementById('statAvg').textContent = Math.round(sum/days.length) + "%";
+
+    const hm = document.getElementById('heatmap');
+    hm.innerHTML = "";
+    days.forEach(day => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      let lvl = 0;
+      if(day.score>0) lvl=1;
+      if(day.score>=40) lvl=2;
+      if(day.score>=70) lvl=3;
+      if(day.score>=95) lvl=4;
+      cell.setAttribute('data-lvl', lvl);
+      cell.setAttribute('data-tip', day.key + " · " + day.score + "%");
+      hm.appendChild(cell);
+    });
+  }
+
+  /* ---------------- FACE / GLOW SNAPSHOT ---------------- */
+  const video = document.getElementById('video');
+  const captureCanvas = document.getElementById('captureCanvas');
+  const camPlaceholder = document.getElementById('camPlaceholder');
+  const startCam = document.getElementById('startCam');
+  const captureBtn = document.getElementById('captureBtn');
+  const retakeBtn = document.getElementById('retakeBtn');
+  const scanResults = document.getElementById('scanResults');
+  let stream = null;
+
+  startCam.addEventListener('click', async () => {
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      scanResults.innerHTML = `<h3>Camera not available</h3><p style="color:var(--ink-soft); font-size:0.9rem;">This browser can't access the camera here — this feature needs a secure context (HTTPS or localhost), not a file opened directly from disk. Try running this page through a local server.</p>`;
+      return;
+    }
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"user" }, audio:false });
+      video.srcObject = stream;
+      video.style.display = 'block';
+      camPlaceholder.style.display = 'none';
+      startCam.style.display = 'none';
+      captureBtn.style.display = 'inline-block';
+    }catch(err){
+      scanResults.innerHTML = `<h3>Camera access denied</h3><p style="color:var(--ink-soft); font-size:0.9rem;">Allow camera access in your browser to use the snapshot tool. Nothing is ever uploaded — it's all processed locally.</p>`;
+    }
+  });
+
+  captureBtn.addEventListener('click', () => {
+    const w = video.videoWidth || 480, h = video.videoHeight || 360;
+    captureCanvas.width = w; captureCanvas.height = h;
+    const ctx = captureCanvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, w, h);
+    video.style.display = 'none';
+    captureCanvas.style.display = 'block';
+    captureBtn.style.display = 'none';
+    retakeBtn.style.display = 'inline-block';
+    analyzeSnapshot(ctx, w, h);
+    stopStream();
+  });
+
+  retakeBtn.addEventListener('click', () => {
+    captureCanvas.style.display = 'none';
+    camPlaceholder.style.display = 'flex';
+    retakeBtn.style.display = 'none';
+    startCam.style.display = 'inline-block';
+    scanResults.innerHTML = `<h3 style="font-size:1.1rem;">No snapshot yet</h3><p style="color:var(--ink-soft); font-size:0.9rem; margin-top:8px;">Take a snapshot to see a lighting/tone read-out and a couple of relevant, evidence-based tips.</p><div class="disclaimer">Not a diagnostic tool. Results are estimated from raw pixel brightness and color values only and vary a lot with lighting, camera and screen. For real skin concerns, see a licensed dermatologist.</div>`;
+    // clear the canvas so the old frame isn't retained
+    const ctx = captureCanvas.getContext('2d');
+    ctx.clearRect(0,0,captureCanvas.width, captureCanvas.height);
+  });
+
+  function stopStream(){
+    if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+  }
+
+  function analyzeSnapshot(ctx, w, h){
+    // sample a center-weighted region only
+    const sx = Math.floor(w*0.25), sy = Math.floor(h*0.15);
+    const sw = Math.floor(w*0.5), sh = Math.floor(h*0.7);
+    const data = ctx.getImageData(sx, sy, sw, sh).data;
+    let rSum=0, gSum=0, bSum=0, n=0;
+    for(let i=0;i<data.length;i+=16){ // stride-sample for speed
+      rSum += data[i]; gSum += data[i+1]; bSum += data[i+2]; n++;
+    }
+    const r = rSum/n, g = gSum/n, b = bSum/n;
+    const brightness = (0.299*r + 0.587*g + 0.114*b) / 255; // 0..1
+    const warmth = (r - b) / 255; // -1..1, positive = warm
+
+    let brightnessLabel, brightnessTip;
+    if(brightness < 0.35){ brightnessLabel = "Low light"; brightnessTip = TIP_LIBRARY.lowBrightness; }
+    else if(brightness > 0.7){ brightnessLabel = "Bright"; brightnessTip = TIP_LIBRARY.highBrightness; }
+    else { brightnessLabel = "Moderate"; brightnessTip = TIP_LIBRARY.default; }
+
+    let toneLabel, toneTip;
+    if(warmth > 0.06){ toneLabel = "Warm"; toneTip = TIP_LIBRARY.warmTone; }
+    else if(warmth < -0.02){ toneLabel = "Cool"; toneTip = TIP_LIBRARY.coolTone; }
+    else { toneLabel = "Neutral"; toneTip = TIP_LIBRARY.coolTone; }
+
+    scanResults.innerHTML = `
+      <h3 style="font-size:1.1rem;">Snapshot read-out</h3>
+      <div class="snapshot-row"><span>Brightness</span><span class="mono">${brightnessLabel} · ${(brightness*100).toFixed(0)}%</span></div>
+      <div class="snapshot-row"><span>Color balance</span><span class="mono">${toneLabel}</span></div>
+      <div class="tip-card"><b>${brightnessTip.b}</b>${brightnessTip.d}</div>
+      <div class="tip-card"><b>${toneTip.b}</b>${toneTip.d}</div>
+      <div class="disclaimer">Not a diagnostic tool. This reads raw pixel brightness and color only — it can't detect skin conditions. For real concerns, see a licensed dermatologist. Your photo was never uploaded and is discarded now.</div>
+    `;
+  }
+
+  /* ---------------- INIT ---------------- */
+  renderRituals();
+  renderWater();
+  renderNotes();
+  renderStreak();
+  refreshOrb();
+  resetReminderTimer();
+
+  // animated stat counters on first paint
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.stat .num').forEach(el => {
+      const target = parseInt(el.textContent) || 0;
+      let cur = 0;
+      const step = Math.max(1, Math.round(target/24));
+      const tick = () => {
+        cur = Math.min(target, cur+step);
+        el.textContent = el.id === 'statAvg' ? cur + '%' : cur;
+        if(cur < target) requestAnimationFrame(tick);
+      };
+      if(el.id !== 'statAvg') tick();
+    });
+  });
+
+})();
+</script>
+</body>
+</html>
